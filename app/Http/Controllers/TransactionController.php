@@ -45,8 +45,7 @@ class TransactionController extends Controller
                 'name'=> $wallet->name,
                 'currency'=> $wallet->devise->name,
                 'balance'=> $wallet->solde,
-            ]
-                
+            ]       
             ]
         ]);
 
