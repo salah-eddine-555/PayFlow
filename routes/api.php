@@ -25,4 +25,5 @@ Route::middleware('auth:sanctum')->group(function(){
 
     Route::post('/wallet/{wallet}/deposit', [TransactionController::class, 'deposit']);
     Route::post('/wallet/{wallet}/withdraw', [TransactionController::class, 'withdraw']);
+    Route::post('/api/wallets/{id}/transfer', [TransactionController::class, 'transfer']);
 });

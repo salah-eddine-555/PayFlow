@@ -26,8 +26,8 @@ class StoerWalletRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'solde' => 'required|numeric|min:0',
-            'devise_id' => 'required|exists:devises,id',
+            'name' => 'required|string|max:255',
+            'currency' => 'required|string|max:255',
         ];
     }
 
@@ -36,7 +36,7 @@ class StoerWalletRequest extends FormRequest
         $errors = $validator->errors();
         $response = response()->json([
             "success"=>false,
-            'message' => 'Erreur de validation',
+            'message' => 'Erreur de  validation',
             'error' => $errors->messages(),
         ], 422);
 

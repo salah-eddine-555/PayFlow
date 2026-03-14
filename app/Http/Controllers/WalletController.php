@@ -15,13 +15,17 @@ class WalletController extends Controller
 
         $user = Auth()->user();
 
-        $wallets = Wallet::with('devise')->where('user_id', $user->id)->get();
+        $wallets = Wallet::where('user_id', $user->id)->get();
         $data = [];
         foreach($wallets as $wallet){
             $data[]= [
                 'id'=> $wallet->id,
-                'solde'=> $wallet->solde,
-                'devise'=> $wallet->devise->name
+                'user_id'=> $wallet->user_id,
+                'name'=> $wallet->name,
+                'currency'=> $wallet->currency,
+                'balance'=> $wallet->balance,
+                'created_at'=>$wallet->created_at,
+                'updated_at'=>$wallet->updated_at,
             ];
         }
 
@@ -41,21 +45,20 @@ class WalletController extends Controller
                     'message'=> "Vous n'êtes pas autorisé à accéder à ce wallet.",
                 ], 403);
             }
-                // if(!$wallet){
-                //     return response()->json([
-                //         'success'=> false,
-                //         'message'=> "wallet introuvable",
-                //     ], 404);
-                // }
+              
 
             
             return response()->json([
                 'success'=> true,
                 'message'=> "le details de wallet est recupere .",
                 'data'=> [
-                    'id'=>$wallet->id,
-                    'solde'=>$wallet->solde,
-                    'devise'=>$wallet->devise->name
+                   'id'=> $wallet->id,
+                    'user_id'=> $wallet->user_id,
+                    'name'=> $wallet->name,
+                    'currency'=> $wallet->currency,
+                    'balance'=> $wallet->balance,
+                    'created_at'=>$wallet->created_at,
+                    'updated_at'=>$wallet->updated_at,
                 ]
             ]);
 
@@ -74,9 +77,14 @@ class WalletController extends Controller
                 'message' => "Wallet créé avec succès.",
                 'data' => [
                     'id'=> $wallet->id,
-                    'solde'=> $wallet->solde,
-                    'devise'=> $wallet->devise->name,
-                    'user_id'=> $wallet->user_id
+                    'user_id'=> $wallet->user_id,
+                    'name'=>  $wallet->name,
+                    'currency'=> $wallet->currency,
+                    'balance'=> $wallet->balance,
+                    'created_at'=> $wallet->created_at,
+                    'updated_at'=> $wallet->updated_at,
+                    
+                    
                 ]
             ], 201);
     }
