@@ -124,47 +124,67 @@ class TransactionController extends Controller
     public function transfer(Request $request, Wallet $wallet){
 
         $validate = $request->validate([
-            "montant"=> 'required|numeric|min:0.01',
-            "receiver_wallet_id" => "required|exists:wallets,id"
+            "receiver_wallet_id" => "required|exists:wallets,id",
+            "amount" => 'required|string',
+            "description" => "nullable|string|max:255"
         ]);
 
-        if($validate['montant'] > $wallet->solde){
+        
+
+        if((float) $validate['amount'] > (float) $wallet->balance){
             return response()->json([
                 'success'=> false,
-                'message'=> 'le solde insuffisante pour cette operation'
-            ]);
+                'message'=> 'le solde insuffisante. Solde actuelle : '. $wallet->balance
+            ], 400);
         }
+
         $wallet_receive = Wallet::where('id', $validate['receiver_wallet_id'])->first();
 
-        if($wallet->devise->name !== $wallet_receive->devise->name){
+        if(!$wallet_receive){
             return response()->json([
                 'success'=> false,
-                'message'=> "n'est pas autorsie cette transfromation car les devise n;est pas identique",
+                'message'=> "Le wallet destinataire est introuvable"
+            ], 400);
+        }
+
+        
+
+        if($wallet->currency !==  $wallet_receive->currency){
+            return response()->json([
+                'success'=> false,
+                'message'=> "Transfert impossible : les deux wallets doivent avoir la même devise.",
             ]);
         }
 
-        $transactions = DB::transaction(function() use($wallet, $wallet_revice, $validate){
+        $transactions = DB::transaction(function() use($wallet, $wallet_receive, $validate){
 
-            $wallet_receive->solde +=$validate['montant'];
-            $wallet->solde -= $validate['montant'];
+            $amount = (float) $validate['amount'];
+            $walletReceiveBalance = (float) $wallet_receive->balance;
+
+            $wallet_receive->balance = $walletReceiveBalance + $amount;
+
+            (float) $wallet->balance -= $amount;
 
             $wallet_receive->save();
             $wallet->save();
 
    
             $transaction_out = Transaction::create([
-                'amount' => $validate['montant'],
+                "wallet_id"=> $wallet->id,
                 'type' => 'transfer_out',
-                'sender_wallet_id' => $wallet->id,
+                'amount' => $validate['amount'],
+                'description'=> 'Rembousement dejouner',
                 'receiver_wallet_id' => $wallet_receive->id,
-               
+                'balance_after'=> $wallet->balance,
             ]);
 
             $transaction_in = Transaction::create([
-                'amount' => $validate['montant'],
+                "wallet_id"=> $wallet_receive->id,
+                'amount' => $validate['amount'],
                 'type' => 'transfer_in',
                 'sender_wallet_id' => $wallet->id,
                 'receiver_wallet_id' => $wallet_receive->id,
+                'balance_after'=> $wallet_receive->balance,
             ]);
 
             return ['transaction_in'=> $transaction_in, 'transaction_out'=>  $transaction_out];
@@ -179,8 +199,8 @@ class TransactionController extends Controller
                 'wallet'=> [
                     'id'=> $wallet->id,
                     'name'=> $wallet->name,
-                    'currency'=> $wallet->devise->name,
-                    'balance'=> $wallet->solde
+                    'currency'=> $wallet->currency,
+                    'balance'=> number_format($wallet->balance, 2)
                 ]
             ],
         ]);
